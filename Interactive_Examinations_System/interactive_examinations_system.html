@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExamEdge – Interactive Examinations System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Raleway:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --pri: #6366f1;
+  --pri-d: #4f46e5;
+  --acc: #f59e0b;
+  --green: #10b981;
+  --red: #ef4444;
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --sw: 250px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Space Grotesk',sans-serif; background:var(--bg); color:var(--text); }
+
+/* ── AUTH ── */
+#auth {
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background: linear-gradient(135deg,#0f172a 0%,#1e1b4b 50%,#312e81 100%);
+  padding:1rem;
+}
+.auth-box {
+  background:#fff; border-radius:24px; padding:2.5rem 2rem;
+  width:100%; max-width:420px; box-shadow:0 30px 70px rgba(0,0,0,0.3);
+}
+.brand { font-family:'Raleway',sans-serif; font-size:30px; font-weight:900; color:var(--pri); }
+.brand span { color:var(--acc); }
+.brand-sub { font-size:12px; color:var(--muted); margin-bottom:1.75rem; }
+.tabs { display:flex; background:var(--bg); border-radius:12px; padding:4px; margin-bottom:1.5rem; gap:4px; }
+.tab { flex:1; padding:8px; border:none; background:none; border-radius:9px; font-family:'Space Grotesk',sans-serif; font-size:14px; cursor:pointer; color:var(--muted); transition:all .2s; }
+.tab.on { background:#fff; color:var(--pri); font-weight:600; box-shadow:0 1px 4px rgba(0,0,0,.1); }
+.fg { margin-bottom:.9rem; }
+.fg label { display:block; font-size:12px; font-weight:600; color:var(--text); margin-bottom:5px; letter-spacing:.3px; }
+.fg input, .fg select {
+  width:100%; padding:10px 14px; border:1.5px solid var(--border);
+  border-radius:10px; font-family:'Space Grotesk',sans-serif; font-size:14px;
+  color:var(--text); outline:none; transition:border .2s; background:#fff;
+}
+.fg input:focus, .fg select:focus { border-color:var(--pri); }
+.btn-main {
+  width:100%; padding:12px; background:var(--pri); color:#fff; border:none;
+  border-radius:10px; font-family:'Space Grotesk',sans-serif; font-size:15px;
+  font-weight:600; cursor:pointer; transition:background .2s,transform .1s; margin-top:.4rem;
+}
+.btn-main:hover { background:var(--pri-d); }
+.btn-main:active { transform:scale(.98); }
+.err { background:#fef2f2; color:var(--red); font-size:13px; padding:8px 12px; border-radius:8px; margin-bottom:1rem; display:none; }
+
+/* ── APP ── */
+#app { display:none; }
+.layout { display:flex; min-height:100vh; }
+
+/* sidebar */
+.sidebar {
+  width:var(--sw); background:#0f172a; position:fixed; top:0; left:0;
+  height:100vh; overflow-y:auto; z-index:100; display:flex; flex-direction:column; padding:1.5rem 0;
+}
+.s-brand { font-family:'Raleway',sans-serif; font-size:22px; font-weight:900; color:#fff; padding:0 1.25rem 1.5rem; border-bottom:1px solid rgba(255,255,255,.08); }
+.s-brand span { color:var(--acc); }
+.s-sec { padding:.9rem 1.25rem .4rem; font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,255,255,.3); }
+.s-item {
+  display:flex; align-items:center; gap:10px; padding:10px 1.25rem;
+  color:rgba(255,255,255,.55); cursor:pointer; font-size:14px;
+  transition:all .15s; border-left:3px solid transparent;
+}
+.s-item:hover { color:#fff; background:rgba(255,255,255,.05); }
+.s-item.on { color:#fff; background:rgba(99,102,241,.25); border-left-color:var(--pri); }
+.s-icon { font-size:16px; width:20px; text-align:center; }
+.s-foot { margin-top:auto; padding:1rem 1.25rem; border-top:1px solid rgba(255,255,255,.08); }
+.u-badge { display:flex; align-items:center; gap:10px; }
+.ava { width:36px; height:36px; border-radius:50%; background:var(--pri); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; flex-shrink:0; }
+.u-name { font-size:13px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.u-role { font-size:11px; color:rgba(255,255,255,.4); }
+.lo-btn { background:none; border:none; color:rgba(255,255,255,.4); cursor:pointer; font-size:18px; transition:color .2s; margin-left:auto; }
+.lo-btn:hover { color:var(--red); }
+
+/* main */
+.main { margin-left:var(--sw); flex:1; padding:2rem; }
+.page { display:none; }
+.page.on { display:block; }
+.ph { margin-bottom:2rem; }
+.ph h1 { font-family:'Raleway',sans-serif; font-size:26px; font-weight:800; }
+.ph p { color:var(--muted); font-size:14px; margin-top:4px; }
+
+/* stat cards */
+.sg { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1rem; margin-bottom:2rem; }
+.sc { background:var(--card); border-radius:14px; padding:1.2rem; border:1px solid var(--border); }
+.sc-icon { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; margin-bottom:.7rem; }
+.sc-val { font-family:'Raleway',sans-serif; font-size:28px; font-weight:800; line-height:1; margin-bottom:4px; }
+.sc-lbl { font-size:12px; color:var(--muted); }
+
+/* cards */
+.card { background:var(--card); border-radius:14px; padding:1.5rem; border:1px solid var(--border); }
+
+/* subject grid */
+.sub-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:1rem; }
+.sub-card {
+  background:var(--card); border-radius:14px; border:1px solid var(--border);
+  padding:1.2rem; cursor:pointer; transition:transform .2s,box-shadow .2s;
+  display:flex; flex-direction:column; gap:8px;
+}
+.sub-card:hover { transform:translateY(-3px); box-shadow:0 10px 28px rgba(0,0,0,.08); }
+.sub-icon { font-size:30px; }
+.sub-name { font-size:14px; font-weight:600; }
+.sub-tag {
+  display:inline-block; font-size:10px; font-weight:700; letter-spacing:.6px;
+  text-transform:uppercase; padding:3px 8px; border-radius:5px; width:fit-content;
+}
+.t-tech { background:#ede9fe; color:#5b21b6; }
+.t-apt { background:#fef3c7; color:#92400e; }
+.t-comp { background:#d1fae5; color:#065f46; }
+
+.diff-badge {
+  font-size:11px; padding:2px 8px; border-radius:99px; width:fit-content;
+}
+.d-easy { background:#d1fae5; color:#065f46; }
+.d-med  { background:#fef3c7; color:#92400e; }
+.d-hard { background:#fee2e2; color:#991b1b; }
+
+.start-quiz-btn {
+  margin-top:auto; padding:8px 0; background:var(--pri); color:#fff;
+  border:none; border-radius:8px; font-family:'Space Grotesk',sans-serif;
+  font-size:13px; font-weight:600; cursor:pointer; transition:background .2s;
+}
+.start-quiz-btn:hover { background:var(--pri-d); }
+
+/* ── QUIZ SCREEN ── */
+#quiz-screen {
+  display:none; position:fixed; inset:0; background:#fff; z-index:200; overflow-y:auto;
+}
+.qh {
+  background:#0f172a; padding:1rem 2rem; display:flex; align-items:center;
+  gap:1rem; position:sticky; top:0; z-index:10;
+}
+.back-b { background:none; border:none; color:rgba(255,255,255,.7); font-size:22px; cursor:pointer; transition:color .2s; }
+.back-b:hover { color:#fff; }
+.qh-info { flex:1; }
+.qh-info h2 { font-family:'Raleway',sans-serif; font-size:18px; font-weight:800; color:#fff; }
+.qh-info p { font-size:12px; color:rgba(255,255,255,.5); }
+.q-timer {
+  background:#1e293b; border:1px solid rgba(99,102,241,.5); color:var(--pri);
+  font-size:18px; font-weight:700; padding:8px 18px; border-radius:10px;
+  font-family:'Raleway',sans-serif; min-width:80px; text-align:center;
+}
+.q-timer.warn { color:var(--red); border-color:var(--red); animation:pulse .7s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+.quiz-body { max-width:780px; margin:0 auto; padding:2rem; }
+
+/* question nav */
+.q-nav { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:1.5rem; }
+.q-dot {
+  width:34px; height:34px; border-radius:8px; border:1.5px solid var(--border);
+  background:none; font-size:13px; font-weight:600; cursor:pointer;
+  transition:all .15s; color:var(--muted);
+}
+.q-dot.cur { background:var(--pri); color:#fff; border-color:var(--pri); }
+.q-dot.ans { background:#ede9fe; color:var(--pri); border-color:var(--pri); }
+.q-dot.skip { background:#fef3c7; border-color:var(--acc); color:var(--acc); }
+
+.q-card { background:var(--card); border-radius:16px; border:1px solid var(--border); padding:2rem; }
+.q-num { font-size:12px; color:var(--muted); margin-bottom:.5rem; font-weight:600; }
+.q-text { font-size:17px; font-weight:500; margin-bottom:1.5rem; line-height:1.6; }
+
+.opts { display:flex; flex-direction:column; gap:10px; margin-bottom:1.5rem; }
+.opt {
+  padding:12px 16px; border:1.5px solid var(--border); border-radius:10px;
+  background:none; text-align:left; font-family:'Space Grotesk',sans-serif;
+  font-size:14px; cursor:pointer; transition:all .15s; color:var(--text); display:flex; align-items:center; gap:10px;
+}
+.opt:hover { border-color:var(--pri); background:#ede9fe; color:var(--pri); }
+.opt.sel { border-color:var(--pri); background:var(--pri); color:#fff; }
+.opt.correct { border-color:var(--green); background:#d1fae5; color:#065f46; }
+.opt.wrong { border-color:var(--red); background:#fee2e2; color:#991b1b; }
+.opt-lbl { width:24px; height:24px; border-radius:50%; border:1.5px solid currentColor; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; }
+
+.q-actions { display:flex; gap:10px; }
+.btn-sec { flex:1; padding:11px; border-radius:10px; font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:600; cursor:pointer; border:1.5px solid var(--border); background:none; color:var(--muted); transition:all .2s; }
+.btn-sec:hover { background:var(--bg); }
+.btn-pri { flex:2; padding:11px; border-radius:10px; font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:600; cursor:pointer; border:none; background:var(--pri); color:#fff; transition:background .2s; }
+.btn-pri:hover { background:var(--pri-d); }
+.btn-danger { background:var(--red); }
+
+/* ── RESULT ── */
+#result-screen {
+  display:none; position:fixed; inset:0; background:var(--bg);
+  z-index:300; overflow-y:auto; padding:2rem;
+}
+.res-wrap { max-width:720px; margin:0 auto; }
+.res-top { background:linear-gradient(135deg,#4f46e5,#7c3aed); border-radius:20px; padding:2.5rem; text-align:center; color:#fff; margin-bottom:1.5rem; }
+.res-score { font-family:'Raleway',sans-serif; font-size:72px; font-weight:900; line-height:1; }
+.res-label { font-size:18px; font-weight:600; margin:.5rem 0 .25rem; }
+.res-sub { font-size:14px; opacity:.75; }
+.verdict { display:inline-block; padding:6px 18px; border-radius:99px; font-size:13px; font-weight:700; margin-top:1rem; }
+.v-pass { background:rgba(16,185,129,.25); color:#6ee7b7; }
+.v-fail { background:rgba(239,68,68,.25); color:#fca5a5; }
+.v-avg  { background:rgba(245,158,11,.25); color:#fcd34d; }
+
+.res-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-bottom:1.5rem; }
+.rs { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1rem; text-align:center; }
+.rs-val { font-family:'Raleway',sans-serif; font-size:26px; font-weight:800; }
+.rs-lbl { font-size:12px; color:var(--muted); margin-top:3px; }
+
+.ans-review { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.5rem; margin-bottom:1.5rem; }
+.ans-review h3 { font-size:16px; font-weight:700; margin-bottom:1rem; }
+.ar-item { padding:12px 0; border-bottom:1px solid var(--border); }
+.ar-item:last-child { border-bottom:none; }
+.ar-q { font-size:14px; font-weight:500; margin-bottom:6px; }
+.ar-ans { font-size:13px; display:flex; gap:8px; flex-wrap:wrap; }
+.ar-correct { color:var(--green); }
+.ar-wrong { color:var(--red); }
+
+.weak-box { background:#ede9fe; border:1px solid #c4b5fd; border-radius:14px; padding:1.5rem; margin-bottom:1.5rem; }
+.weak-box h3 { font-size:16px; font-weight:700; color:var(--pri-d); margin-bottom:.75rem; }
+.weak-tags { display:flex; gap:8px; flex-wrap:wrap; }
+.w-tag { background:#fff; border:1px solid #c4b5fd; color:var(--pri-d); font-size:13px; font-weight:600; padding:5px 12px; border-radius:8px; }
+
+.rec-box { background:#fef3c7; border:1px solid #fcd34d; border-radius:14px; padding:1.5rem; margin-bottom:1.5rem; }
+.rec-box h3 { font-size:16px; font-weight:700; color:#92400e; margin-bottom:.75rem; }
+.rec-item { font-size:14px; color:#78350f; padding:4px 0; display:flex; align-items:center; gap:8px; }
+
+.skill-bar-wrap { margin-bottom:.75rem; }
+.skill-name { font-size:13px; font-weight:600; display:flex; justify-content:space-between; margin-bottom:4px; }
+.skill-bar { background:var(--border); border-radius:99px; height:8px; overflow:hidden; }
+.skill-fill { height:100%; border-radius:99px; transition:width .6s ease; }
+
+.res-actions { display:flex; gap:10px; }
+
+/* ── ANALYTICS ── */
+.an-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.25rem; margin-top:1.25rem; }
+
+/* history table */
+.hist-table { width:100%; border-collapse:collapse; font-size:14px; }
+.hist-table th { padding:10px 12px; text-align:left; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); border-bottom:1px solid var(--border); }
+.hist-table td { padding:10px 12px; border-bottom:1px solid var(--border); }
+.hist-table tr:last-child td { border-bottom:none; }
+.badge { display:inline-block; padding:3px 10px; border-radius:99px; font-size:12px; font-weight:600; }
+.b-pass { background:#d1fae5; color:#065f46; }
+.b-fail { background:#fee2e2; color:#991b1b; }
+.b-avg  { background:#fef3c7; color:#92400e; }
+
+/* leaderboard */
+.lb { max-width:580px; }
+.lb-row { display:flex; align-items:center; gap:12px; padding:12px 1rem; border-radius:10px; margin-bottom:6px; background:var(--card); border:1px solid var(--border); }
+.lb-rank { font-family:'Raleway',sans-serif; font-size:20px; font-weight:900; width:30px; text-align:center; flex-shrink:0; }
+.lb-rank.g { color:#f59e0b; }
+.lb-rank.s { color:#94a3b8; }
+.lb-rank.b { color:#b45309; }
+.lb-name { font-size:14px; font-weight:600; }
+.lb-det { font-size:12px; color:var(--muted); }
+.lb-sc { font-family:'Raleway',sans-serif; font-size:20px; font-weight:800; color:var(--pri); }
+
+/* toast */
+.toast { position:fixed; bottom:2rem; right:2rem; background:#0f172a; color:#fff; padding:12px 20px; border-radius:10px; font-size:14px; z-index:999; opacity:0; transform:translateY(10px); transition:all .3s; pointer-events:none; }
+.toast.on { opacity:1; transform:translateY(0); }
+
+/* progress ring */
+.ring-wrap { display:flex; justify-content:center; margin:1rem 0; }
+
+@media(max-width:768px) {
+  :root { --sw: 0px; }
+  .sidebar { display:none; }
+  .main { margin-left:0; padding:1rem; }
+  .res-stats { grid-template-columns:repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ AUTH ══ -->
+<div id="auth">
+  <div class="auth-box">
+    <div class="brand">Exam<span>Edge</span></div>
+    <div class="brand-sub">Interactive Examinations System – Placement Ready</div>
+    <div class="tabs">
+      <button class="tab on" onclick="swTab('login')">Login</button>
+      <button class="tab" onclick="swTab('reg')">Register</button>
+    </div>
+    <div id="aerr" class="err"></div>
+
+    <div id="lf">
+      <div class="fg"><label>Email</label><input id="le" type="email" value="demo@exam.com" placeholder="you@example.com"></div>
+      <div class="fg"><label>Password</label><input id="lp" type="password" value="demo123" placeholder="••••••••"></div>
+      <button class="btn-main" onclick="doLogin()">Login →</button>
+    </div>
+
+    <div id="rf" style="display:none">
+      <div class="fg"><label>Full Name</label><input id="rn" placeholder="Priya Sharma"></div>
+      <div class="fg"><label>Email</label><input id="re" type="email" placeholder="priya@email.com"></div>
+      <div class="fg"><label>Password</label><input id="rp" type="password" placeholder="Min 6 characters"></div>
+      <div class="fg"><label>Target Role</label>
+        <select id="rr">
+          <option>Web Developer</option><option>Data Analyst</option>
+          <option>Software Engineer</option><option>DevOps Engineer</option>
+          <option>Database Administrator</option>
+        </select>
+      </div>
+      <button class="btn-main" onclick="doReg()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="s-brand">Exam<span>Edge</span></div>
+      <div class="s-sec">Main</div>
+      <div class="s-item on" onclick="nav('dashboard')"><span class="s-icon">🏠</span>Dashboard</div>
+      <div class="s-item" onclick="nav('subjects')"><span class="s-icon">📚</span>Subjects</div>
+      <div class="s-item" onclick="nav('placement')"><span class="s-icon">🎯</span>Placement Sim</div>
+      <div class="s-sec">Reports</div>
+      <div class="s-item" onclick="nav('analytics')"><span class="s-icon">📊</span>Analytics</div>
+      <div class="s-item" onclick="nav('leaderboard')"><span class="s-icon">🏆</span>Leaderboard</div>
+      <div class="s-foot">
+        <div class="u-badge">
+          <div class="ava" id="sava">P</div>
+          <div style="flex:1;overflow:hidden">
+            <div class="u-name" id="sname">Priya</div>
+            <div class="u-role" id="srole">Student</div>
+          </div>
+          <button class="lo-btn" onclick="doLogout()" title="Logout">⏻</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+
+      <!-- Dashboard -->
+      <div id="page-dashboard" class="page on">
+        <div class="ph">
+          <h1>Welcome, <span id="dname">Priya</span> 👋</h1>
+          <p>Your placement readiness dashboard</p>
+        </div>
+        <div class="sg">
+          <div class="sc"><div class="sc-icon" style="background:#ede9fe">📝</div><div class="sc-val" id="st-att">0</div><div class="sc-lbl">Tests Attempted</div></div>
+          <div class="sc"><div class="sc-icon" style="background:#d1fae5">🎯</div><div class="sc-val" id="st-avg">—</div><div class="sc-lbl">Avg Score</div></div>
+          <div class="sc"><div class="sc-icon" style="background:#fef3c7">⚡</div><div class="sc-val" id="st-streak">0</div><div class="sc-lbl">Day Streak</div></div>
+          <div class="sc"><div class="sc-icon" style="background:#fee2e2">🏅</div><div class="sc-val" id="st-ready">—</div><div class="sc-lbl">Readiness</div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem" id="dash-lower">
+          <div class="card">
+            <div style="font-size:15px;font-weight:700;margin-bottom:1rem">Subject Mastery</div>
+            <div id="mastery-bars"><p style="font-size:13px;color:var(--muted)">Attempt quizzes to see mastery levels.</p></div>
+          </div>
+          <div class="card">
+            <div style="font-size:15px;font-weight:700;margin-bottom:1rem">Recent Activity</div>
+            <div id="recent-act"><p style="font-size:13px;color:var(--muted)">No activity yet.</p></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:15px;font-weight:700;margin-bottom:.75rem">🎯 Target Role</div>
+          <div id="role-subjects" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+        </div>
+      </div>
+
+      <!-- Subjects -->
+      <div id="page-subjects" class="page">
+        <div class="ph"><h1>Choose a Subject</h1><p>Select a topic to start your assessment</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.5rem" id="cat-filters">
+          <button class="btn-sec" style="width:auto;padding:7px 16px;border-radius:99px" onclick="filterSubs('all')">All</button>
+          <button class="btn-sec" style="width:auto;padding:7px 16px;border-radius:99px" onclick="filterSubs('Technical')">Technical</button>
+          <button class="btn-sec" style="width:auto;padding:7px 16px;border-radius:99px" onclick="filterSubs('Aptitude')">Aptitude</button>
+          <button class="btn-sec" style="width:auto;padding:7px 16px;border-radius:99px" onclick="filterSubs('Company')">Company Mock</button>
+        </div>
+        <div class="sub-grid" id="sub-grid"></div>
+      </div>
+
+      <!-- Placement Sim -->
+      <div id="page-placement" class="page">
+        <div class="ph"><h1>Placement Simulation Mode 🎯</h1><p>Full-length mock test — real exam conditions</p></div>
+        <div class="card" style="max-width:600px;text-align:center;padding:3rem 2rem">
+          <div style="font-size:60px;margin-bottom:1rem">🚀</div>
+          <div style="font-family:'Raleway',sans-serif;font-size:22px;font-weight:800;margin-bottom:.75rem">Ready to simulate?</div>
+          <p style="font-size:14px;color:var(--muted);margin-bottom:2rem;line-height:1.7">This mock test includes Aptitude (10 Qs), Technical MCQs (10 Qs), and a Coding Round (5 Qs). Total time: 45 minutes. Results include percentile ranking.</p>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2rem">
+            <div style="background:var(--bg);border-radius:10px;padding:1rem;text-align:center">
+              <div style="font-size:20px;font-weight:800;color:var(--pri)">25</div>
+              <div style="font-size:12px;color:var(--muted)">Questions</div>
+            </div>
+            <div style="background:var(--bg);border-radius:10px;padding:1rem;text-align:center">
+              <div style="font-size:20px;font-weight:800;color:var(--acc)">45</div>
+              <div style="font-size:12px;color:var(--muted)">Minutes</div>
+            </div>
+            <div style="background:var(--bg);border-radius:10px;padding:1rem;text-align:center">
+              <div style="font-size:20px;font-weight:800;color:var(--green)">3</div>
+              <div style="font-size:12px;color:var(--muted)">Sections</div>
+            </div>
+          </div>
+          <button class="btn-main" onclick="startPlacementSim()">Start Simulation →</button>
+        </div>
+      </div>
+
+      <!-- Analytics -->
+      <div id="page-analytics" class="page">
+        <div class="ph"><h1>Analytics Dashboard 📊</h1><p>Detailed performance insights</p></div>
+        <div class="card" style="margin-bottom:1.5rem">
+          <div style="font-size:15px;font-weight:700;margin-bottom:1rem">Quiz Attempt History</div>
+          <div id="hist-wrap"><p style="font-size:13px;color:var(--muted)">No attempts yet.</p></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="card">
+            <div style="font-size:15px;font-weight:700;margin-bottom:1rem">Weak Areas 🔴</div>
+            <div id="weak-list"><p style="font-size:13px;color:var(--muted)">Attempt more quizzes to identify weak areas.</p></div>
+          </div>
+          <div class="card">
+            <div style="font-size:15px;font-weight:700;margin-bottom:1rem">Strong Areas 🟢</div>
+            <div id="strong-list"><p style="font-size:13px;color:var(--muted)">Keep practicing to discover your strengths!</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leaderboard -->
+      <div id="page-leaderboard" class="page">
+        <div class="ph"><h1>Leaderboard 🏆</h1><p>Top placement performers</p></div>
+        <div class="lb" id="lb-list"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ══ QUIZ SCREEN ══ -->
+<div id="quiz-screen">
+  <div class="qh">
+    <button class="back-b" onclick="exitQuiz()">←</button>
+    <div class="qh-info">
+      <h2 id="qt-title">Quiz Title</h2>
+      <p id="qt-sub">Subject</p>
+    </div>
+    <div class="q-timer" id="q-timer">30:00</div>
+  </div>
+  <div class="quiz-body">
+    <div class="q-nav" id="q-nav"></div>
+    <div class="q-card" id="q-card"></div>
+  </div>
+</div>
+
+<!-- ══ RESULT SCREEN ══ -->
+<div id="result-screen">
+  <div class="res-wrap">
+    <div class="res-top">
+      <div style="font-size:14px;opacity:.7;margin-bottom:.25rem" id="r-subject">Subject</div>
+      <div class="res-score" id="r-pct">0%</div>
+      <div class="res-label" id="r-correct">0/0 correct</div>
+      <div class="res-sub" id="r-time">Time taken: —</div>
+      <div class="verdict" id="r-verdict">—</div>
+    </div>
+
+    <div class="res-stats">
+      <div class="rs"><div class="rs-val" id="rs-acc" style="color:var(--green)">0%</div><div class="rs-lbl">Accuracy</div></div>
+      <div class="rs"><div class="rs-val" id="rs-time" style="color:var(--acc)">0s</div><div class="rs-lbl">Avg/Question</div></div>
+      <div class="rs"><div class="rs-val" id="rs-rank" style="color:var(--pri)">—</div><div class="rs-lbl">Percentile</div></div>
+    </div>
+
+    <div class="weak-box" id="r-weak-box" style="display:none">
+      <h3>📍 Weak Areas Detected</h3>
+      <div class="weak-tags" id="r-weak-tags"></div>
+      <p style="font-size:13px;color:#5b21b6;margin-top:.75rem">We recommend practicing these topics again.</p>
+    </div>
+
+    <div class="rec-box" id="r-rec-box">
+      <h3>💡 Recommendations</h3>
+      <div id="r-recs"></div>
+    </div>
+
+    <div class="ans-review card" style="margin-bottom:1.5rem">
+      <h3>Answer Review</h3>
+      <div id="r-review"></div>
+    </div>
+
+    <div class="res-actions">
+      <button class="btn-sec" onclick="closeResult()">← Back</button>
+      <button class="btn-pri" onclick="retryQuiz()">Retry Quiz 🔁</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ QUESTION BANK ══════════════════════════════════════════════════════
+const SUBJECTS = [
+  {
+    id:'python', name:'Python', icon:'🐍', cat:'Technical', diff:'Easy',
+    qs:[
+      {q:'Which of the following is used to define a function in Python?',opts:['function','def','fun','define'],a:1},
+      {q:'What is the output of print(2**3)?',opts:['6','8','9','5'],a:1},
+      {q:'Which data type is mutable in Python?',opts:['String','Tuple','List','Integer'],a:2},
+      {q:'How do you start a comment in Python?',opts:['//','/*','#','--'],a:2},
+      {q:'Which function converts a string to integer?',opts:['str()','float()','int()','num()'],a:2},
+    ]
+  },
+  {
+    id:'java', name:'Java', icon:'☕', cat:'Technical', diff:'Medium',
+    qs:[
+      {q:'Which keyword is used to inherit a class in Java?',opts:['extends','implements','inherits','super'],a:0},
+      {q:'What is the size of int data type in Java?',opts:['8 bits','16 bits','32 bits','64 bits'],a:2},
+      {q:'Which of the following is NOT a Java feature?',opts:['Platform independent','Object-oriented','Use of pointers','Robust'],a:2},
+      {q:'What is JVM?',opts:['Java Visual Machine','Java Virtual Machine','Java Variable Manager','Java Verified Module'],a:1},
+      {q:'Which method is the entry point of a Java program?',opts:['start()','main()','run()','init()'],a:1},
+    ]
+  },
+  {
+    id:'dbms', name:'DBMS', icon:'🗄️', cat:'Technical', diff:'Medium',
+    qs:[
+      {q:'What does SQL stand for?',opts:['Structured Query Language','Simple Query Language','Sequential Query Logic','None'],a:0},
+      {q:'Which SQL command is used to retrieve data?',opts:['INSERT','UPDATE','SELECT','DELETE'],a:2},
+      {q:'What is a Primary Key?',opts:['A key that can be NULL','A key that uniquely identifies each row','A foreign key','A composite key'],a:1},
+      {q:'Which of the following is a DDL command?',opts:['SELECT','INSERT','CREATE','UPDATE'],a:2},
+      {q:'ACID properties belong to which concept?',opts:['Database Backup','Transaction Management','Query Optimization','Normalization'],a:1},
+    ]
+  },
+  {
+    id:'webdev', name:'Web Development', icon:'🌐', cat:'Technical', diff:'Easy',
+    qs:[
+      {q:'What does CSS stand for?',opts:['Cascading Style Sheets','Computer Style Sheets','Creative Style System','None'],a:0},
+      {q:'Which HTML tag creates a hyperlink?',opts:['<link>','<a>','<href>','<url>'],a:1},
+      {q:'Which property is used in CSS to change font size?',opts:['text-size','font-size','font-style','text-font'],a:1},
+      {q:'What does DOM stand for?',opts:['Document Object Model','Data Object Manager','Display Output Module','None'],a:0},
+      {q:'Which JavaScript method selects an element by ID?',opts:['getElement()','querySelector()','getElementById()','selectById()'],a:2},
+    ]
+  },
+  {
+    id:'os', name:'Operating Systems', icon:'💻', cat:'Technical', diff:'Hard',
+    qs:[
+      {q:'What is a deadlock?',opts:['A slow process','A situation where processes wait indefinitely for resources','A memory overflow','A type of virus'],a:1},
+      {q:'Which scheduling algorithm gives the minimum average waiting time?',opts:['FCFS','Round Robin','SJF','Priority'],a:2},
+      {q:'What is virtual memory?',opts:['RAM only','Storage used as RAM extension','Cache memory','ROM'],a:1},
+      {q:'Which of the following is NOT an OS?',opts:['Windows','Linux','Oracle','macOS'],a:2},
+      {q:'What does PCB stand for in OS?',opts:['Process Control Block','Program Code Base','Processor Cache Buffer','None'],a:0},
+    ]
+  },
+  {
+    id:'networks', name:'Computer Networks', icon:'🌍', cat:'Technical', diff:'Hard',
+    qs:[
+      {q:'What does HTTP stand for?',opts:['HyperText Transfer Protocol','High Text Transfer Process','HyperText Transmission Path','None'],a:0},
+      {q:'Which layer of OSI model handles routing?',opts:['Data Link','Transport','Network','Application'],a:2},
+      {q:'What is the full form of IP?',opts:['Internet Portal','Internet Protocol','Internal Path','Interconnected Process'],a:1},
+      {q:'Which protocol is used for email?',opts:['FTP','HTTP','SMTP','UDP'],a:2},
+      {q:'What does DNS do?',opts:['Assigns IP addresses','Translates domain names to IP addresses','Encrypts data','Routes packets'],a:1},
+    ]
+  },
+  {
+    id:'quant', name:'Quantitative Aptitude', icon:'🔢', cat:'Aptitude', diff:'Medium',
+    qs:[
+      {q:'A train travels 360 km in 4 hours. What is its speed?',opts:['80 km/h','90 km/h','100 km/h','70 km/h'],a:1},
+      {q:'What is 15% of 200?',opts:['25','30','35','20'],a:1},
+      {q:'If 5 workers complete a job in 8 days, how many days for 10 workers?',opts:['4','3','5','6'],a:0},
+      {q:'Find the next number: 2, 4, 8, 16, __',opts:['24','32','30','28'],a:1},
+      {q:'Profit on selling an item for Rs.550 is 10%. What was the cost price?',opts:['Rs.480','Rs.500','Rs.490','Rs.510'],a:1},
+    ]
+  },
+  {
+    id:'logical', name:'Logical Reasoning', icon:'🧠', cat:'Aptitude', diff:'Medium',
+    qs:[
+      {q:'All roses are flowers. Some flowers fade quickly. Therefore:',opts:['All roses fade quickly','Some roses may fade quickly','No roses fade','Cannot determine'],a:1},
+      {q:'If MANGO is coded as NBNHP, how is APPLE coded?',opts:['BQQLF','AQQMF','BQPMF','BQQMF'],a:0},
+      {q:'Pointing to a photo, Ram says "Her mother is the only daughter of my mother". Who is in the photo?',opts:['Ram\'s aunt','Ram\'s daughter','Ram\'s sister','Ram\'s mother'],a:1},
+      {q:'Which number is the odd one out: 4, 9, 25, 35, 49?',opts:['4','9','35','49'],a:2},
+      {q:'A is B\'s sister. C is B\'s mother. D is C\'s father. E is D\'s mother. How is A related to D?',opts:['Granddaughter','Daughter','Sister','Grandmother'],a:0},
+    ]
+  },
+  {
+    id:'tcs', name:'TCS Mock Test', icon:'🏢', cat:'Company', diff:'Medium',
+    qs:[
+      {q:'TCS NQT stands for:',opts:['National Qualification Test','National Quality Test','National Quota Test','None'],a:0},
+      {q:'In TCS NQT, negative marking applies in:',opts:['Verbal section','Reasoning section','Numerical section','All sections'],a:2},
+      {q:'What is the time limit for TCS NQT?',opts:['60 min','90 min','120 min','45 min'],a:1},
+      {q:'If a number is divisible by both 4 and 6, it is divisible by:',opts:['24','10','12','8'],a:2},
+      {q:'TCS is headquartered in:',opts:['Bangalore','Hyderabad','Mumbai','Delhi'],a:2},
+    ]
+  },
+  {
+    id:'infosys', name:'Infosys Mock Test', icon:'🏦', cat:'Company', diff:'Medium',
+    qs:[
+      {q:'Infosys was founded in which year?',opts:['1978','1981','1990','1975'],a:1},
+      {q:'Which exam does Infosys conduct for freshers?',opts:['AMCAT','InfyTQ','GATE','CET'],a:1},
+      {q:'In a group of 6, every member shakes hands with every other member. Total handshakes?',opts:['15','12','18','30'],a:0},
+      {q:'What is the output of: x=5; print(x==5)?',opts:['5','True','False','Error'],a:1},
+      {q:'Which Infosys program is for fresh engineering graduates?',opts:['InfyTQ','Infosys Instep','Infosys BPO','DSE Program'],a:3},
+    ]
+  },
+];
+
+// Placement sim questions (combined)
+const PLACEMENT_SIM = [
+  ...SUBJECTS[6].qs.slice(0,5).map(q=>({...q,sec:'Aptitude'})),
+  ...SUBJECTS[0].qs.slice(0,5).map(q=>({...q,sec:'Technical'})),
+  ...SUBJECTS[7].qs.slice(0,5).map(q=>({...q,sec:'Logical'})),
+  {q:'Write a function to reverse a string. Which approach is most efficient?',opts:['Loop character by character','Using built-in reverse','Using recursion','Using two pointers'],a:3,sec:'Coding'},
+  {q:'What is the time complexity of binary search?',opts:['O(n)','O(n²)','O(log n)','O(1)'],a:2,sec:'Coding'},
+  {q:'Which data structure uses LIFO?',opts:['Queue','Stack','Linked List','Tree'],a:1,sec:'Coding'},
+  {q:'Find the bug: for(int i=0;i<=n;i++) if(arr[i]==key) return i; — Issue?',opts:['Wrong comparison','Off-by-one error (i<=n should be i<n)','Return type error','No bug'],a:1,sec:'Coding'},
+  {q:'Which sorting algorithm is best for nearly sorted data?',opts:['Bubble Sort','Quick Sort','Insertion Sort','Merge Sort'],a:2,sec:'Coding'},
+];
+
+// ══ STATE ══════════════════════════════════════════════════════════════
+let users = JSON.parse(localStorage.getItem('ees_users')||'[]');
+if(!users.find(u=>u.email==='demo@exam.com')) {
+  users.push({name:'Demo Student',email:'demo@exam.com',password:'demo123',role:'Software Engineer',attempts:[],mastery:{}});
+  localStorage.setItem('ees_users',JSON.stringify(users));
+}
+let CU = JSON.parse(localStorage.getItem('ees_cur')||'null');
+let curSub=null, qState={}, qTimer=null, qSec=0, lastSub=null;
+
+// ══ AUTH ═══════════════════════════════════════════════════════════════
+function swTab(t) {
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('on',(t==='login'?0:1)===i));
+  document.getElementById('lf').style.display=t==='login'?'':'none';
+  document.getElementById('rf').style.display=t==='reg'?'':'none';
+}
+function showErr(m){const e=document.getElementById('aerr');e.textContent=m;e.style.display='block';}
+function doLogin(){
+  const em=document.getElementById('le').value.trim(), pw=document.getElementById('lp').value;
+  const u=users.find(u=>u.email===em&&u.password===pw);
+  if(!u)return showErr('Invalid email or password.');
+  CU=u; localStorage.setItem('ees_cur',JSON.stringify(u)); launchApp();
+}
+function doReg(){
+  const n=document.getElementById('rn').value.trim(), em=document.getElementById('re').value.trim(),
+        pw=document.getElementById('rp').value, r=document.getElementById('rr').value;
+  if(!n||!em||!pw)return showErr('Fill all fields.');
+  if(pw.length<6)return showErr('Password too short.');
+  if(users.find(u=>u.email===em))return showErr('Email already exists.');
+  const u={name:n,email:em,password:pw,role:r,attempts:[],mastery:{}};
+  users.push(u); localStorage.setItem('ees_users',JSON.stringify(users));
+  CU=u; localStorage.setItem('ees_cur',JSON.stringify(u)); launchApp();
+}
+function doLogout(){localStorage.removeItem('ees_cur');location.reload();}
+
+// ══ LAUNCH ═════════════════════════════════════════════════════════════
+function launchApp(){
+  document.getElementById('auth').style.display='none';
+  document.getElementById('app').style.display='block';
+  const ini=CU.name.split(' ').map(x=>x[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('sava').textContent=ini;
+  document.getElementById('sname').textContent=CU.name.split(' ')[0];
+  document.getElementById('srole').textContent=CU.role;
+  document.getElementById('dname').textContent=CU.name.split(' ')[0];
+  renderSubs(); renderLB(); updateDash(); updateAnalytics();
+  nav('dashboard');
+}
+if(CU)launchApp();
+
+// ══ NAV ════════════════════════════════════════════════════════════════
+function nav(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('on'));
+  document.querySelectorAll('.s-item').forEach(el=>el.classList.remove('on'));
+  document.getElementById('page-'+p).classList.add('on');
+  document.querySelectorAll('.s-item').forEach(el=>{
+    if(el.textContent.toLowerCase().includes(p==='dashboard'?'dash':p==='subjects'?'subj':p==='placement'?'place':p==='analytics'?'analy':'leader'))
+      el.classList.add('on');
+  });
+  if(p==='analytics')updateAnalytics();
+  if(p==='leaderboard')renderLB();
+}
+
+// ══ SUBJECTS ═══════════════════════════════════════════════════════════
+function renderSubs(filter='all'){
+  const g=document.getElementById('sub-grid'); g.innerHTML='';
+  SUBJECTS.filter(s=>filter==='all'||s.cat===filter).forEach(s=>{
+    const m=CU.mastery[s.id]||0;
+    g.innerHTML+=`<div class="sub-card">
+      <div class="sub-icon">${s.icon}</div>
+      <div class="sub-name">${s.name}</div>
+      <div class="sub-tag ${s.cat==='Technical'?'t-tech':s.cat==='Aptitude'?'t-apt':'t-comp'}">${s.cat}</div>
+      <div class="diff-badge ${s.diff==='Easy'?'d-easy':s.diff==='Medium'?'d-med':'d-hard'}">${s.diff}</div>
+      ${m?`<div style="font-size:12px;color:var(--muted)">Mastery: <b style="color:var(--pri)">${m}%</b></div>`:''}
+      <button class="start-quiz-btn" onclick="startQuiz('${s.id}')">Start Quiz →</button>
+    </div>`;
+  });
+}
+function filterSubs(f){renderSubs(f==='all'?'all':f);}
+
+// ══ QUIZ ═══════════════════════════════════════════════════════════════
+function startQuiz(id){
+  curSub=SUBJECTS.find(s=>s.id===id); lastSub=curSub;
+  const shuffled=[...curSub.qs].sort(()=>Math.random()-.5);
+  qState={qs:shuffled,cur:0,answers:Array(shuffled.length).fill(null),startTime:Date.now()};
+  qSec=shuffled.length*30; // 30s per question
+  document.getElementById('qt-title').textContent=curSub.name+' Quiz';
+  document.getElementById('qt-sub').textContent=curSub.cat+' · '+curSub.diff;
+  document.getElementById('quiz-screen').style.display='block';
+  document.body.style.overflow='hidden';
+  renderQNav(); renderQ(); startQTimer();
+}
+
+function startPlacementSim(){
+  curSub={id:'placement',name:'Placement Simulation',cat:'Full Mock',qs:PLACEMENT_SIM};
+  lastSub=curSub;
+  qState={qs:PLACEMENT_SIM,cur:0,answers:Array(PLACEMENT_SIM.length).fill(null),startTime:Date.now()};
+  qSec=45*60;
+  document.getElementById('qt-title').textContent='Placement Simulation';
+  document.getElementById('qt-sub').textContent='Aptitude + Technical + Coding · 45 minutes';
+  document.getElementById('quiz-screen').style.display='block';
+  document.body.style.overflow='hidden';
+  renderQNav(); renderQ(); startQTimer();
+}
+
+function startQTimer(){
+  clearInterval(qTimer);
+  updateTimerDisplay();
+  qTimer=setInterval(()=>{
+    qSec--;
+    updateTimerDisplay();
+    if(qSec<=0){clearInterval(qTimer);submitQuiz();}
+  },1000);
+}
+
+function updateTimerDisplay(){
+  const el=document.getElementById('q-timer');
+  const m=Math.floor(qSec/60), s=qSec%60;
+  el.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  el.classList.toggle('warn',qSec<=30);
+}
+
+function renderQNav(){
+  const nav=document.getElementById('q-nav'); nav.innerHTML='';
+  qState.qs.forEach((_,i)=>{
+    const cl=i===qState.cur?'cur':qState.answers[i]!==null?'ans':'';
+    nav.innerHTML+=`<button class="q-dot ${cl}" onclick="goQ(${i})">${i+1}</button>`;
+  });
+}
+
+function renderQ(){
+  const q=qState.qs[qState.cur], sel=qState.answers[qState.cur];
+  const labels=['A','B','C','D'];
+  document.getElementById('q-card').innerHTML=`
+    <div class="q-num">Question ${qState.cur+1} of ${qState.qs.length} ${q.sec?'<span style="background:#ede9fe;color:var(--pri);padding:2px 8px;border-radius:5px;font-size:11px;margin-left:6px">'+q.sec+'</span>':''}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="opts">
+      ${q.opts.map((o,i)=>`<button class="opt ${sel===i?'sel':''}" onclick="pickOpt(${i})"><span class="opt-lbl">${labels[i]}</span>${o}</button>`).join('')}
+    </div>
+    <div class="q-actions">
+      <button class="btn-sec" onclick="skipQ()">Skip →</button>
+      ${qState.cur<qState.qs.length-1
+        ?`<button class="btn-pri" onclick="nextQ()">Next →</button>`
+        :`<button class="btn-pri btn-danger" onclick="submitQuiz()">Submit Quiz ✔</button>`}
+    </div>`;
+}
+
+function pickOpt(i){qState.answers[qState.cur]=i;renderQ();renderQNav();}
+function goQ(i){qState.cur=i;renderQ();renderQNav();}
+function skipQ(){if(qState.cur<qState.qs.length-1){qState.cur++;renderQ();renderQNav();}}
+function nextQ(){
+  if(qState.answers[qState.cur]===null)return showToast('Please select an answer or skip!');
+  if(qState.cur<qState.qs.length-1){qState.cur++;renderQ();renderQNav();}
+}
+
+function exitQuiz(){
+  clearInterval(qTimer);
+  document.getElementById('quiz-screen').style.display='none';
+  document.body.style.overflow='';
+}
+
+function retryQuiz(){
+  closeResult();
+  if(lastSub&&lastSub.id!=='placement') startQuiz(lastSub.id);
+  else if(lastSub) startPlacementSim();
+}
+
+function submitQuiz(){
+  clearInterval(qTimer);
+  const taken=Math.round((Date.now()-qState.startTime)/1000);
+  const qs=qState.qs, ans=qState.answers;
+  let correct=0, wrongs=[];
+  qs.forEach((q,i)=>{if(ans[i]===q.a)correct++;else if(ans[i]!==null)wrongs.push(i);});
+  const total=qs.length, pct=Math.round((correct/total)*100);
+  const verdict=pct>=70?'Strong Pass':pct>=50?'Average':pct<50?'Needs Work':'';
+
+  // Save attempt
+  const attempt={subject:curSub.name,subId:curSub.id,pct,correct,total,taken,date:new Date().toLocaleDateString('en-IN'),answers:ans,wrongs};
+  CU.attempts.push(attempt);
+  CU.mastery[curSub.id]=Math.max(pct, CU.mastery[curSub.id]||0);
+  saveUser();
+
+  // Show result
+  document.getElementById('quiz-screen').style.display='none';
+  document.getElementById('result-screen').style.display='block';
+  document.getElementById('r-subject').textContent=curSub.name;
+  document.getElementById('r-pct').textContent=pct+'%';
+  document.getElementById('r-correct').textContent=correct+' / '+total+' correct';
+  document.getElementById('r-time').textContent='Time taken: '+fmtTime(taken);
+  const vEl=document.getElementById('r-verdict');
+  vEl.textContent=verdict;
+  vEl.className='verdict '+(pct>=70?'v-pass':pct>=50?'v-avg':'v-fail');
+  document.getElementById('rs-acc').textContent=pct+'%';
+  document.getElementById('rs-time').textContent=Math.round(taken/total)+'s';
+  document.getElementById('rs-rank').textContent=pct>=80?'Top 10%':pct>=60?'Top 30%':'Top 50%';
+
+  // Weak
+  if(wrongs.length){
+    document.getElementById('r-weak-box').style.display='block';
+    document.getElementById('r-weak-tags').innerHTML=wrongs.map(i=>`<span class="w-tag">Q${i+1}: ${qs[i].q.slice(0,30)}…</span>`).join('');
+  }
+
+  // Recs
+  const recs=pct>=80?['Attempt full placement simulation','Try harder difficulty subjects','You are placement ready!']:
+              pct>=50?['Review wrong answers below','Practice similar topic quiz again','Focus on time management']:
+              ['Revise the fundamentals of this topic','Use concept builder mode','Practice basic MCQs first'];
+  document.getElementById('r-recs').innerHTML=recs.map(r=>`<div class="rec-item">→ ${r}</div>`).join('');
+
+  // Answer Review
+  document.getElementById('r-review').innerHTML=qs.map((q,i)=>{
+    const userAns=ans[i], correct_=userAns===q.a;
+    return `<div class="ar-item">
+      <div class="ar-q">Q${i+1}: ${q.q}</div>
+      <div class="ar-ans">
+        <span class="${correct_?'ar-correct':'ar-wrong'}">${correct_?'✔':'✘'} Your answer: ${userAns!==null?q.opts[userAns]:'Skipped'}</span>
+        ${!correct_?`<span class="ar-correct">✔ Correct: ${q.opts[q.a]}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  updateDash(); updateAnalytics();
+}
+
+function closeResult(){
+  document.getElementById('result-screen').style.display='none';
+  document.body.style.overflow='';
+  nav('subjects');
+}
+
+// ══ DASHBOARD ══════════════════════════════════════════════════════════
+function updateDash(){
+  const atts=CU.attempts;
+  document.getElementById('st-att').textContent=atts.length;
+  const avg=atts.length?Math.round(atts.reduce((s,a)=>s+a.pct,0)/atts.length):0;
+  document.getElementById('st-avg').textContent=atts.length?avg+'%':'—';
+  document.getElementById('st-streak').textContent=Math.min(atts.length,7);
+  const ready=avg>=70?'High':avg>=50?'Medium':atts.length?'Low':'—';
+  document.getElementById('st-ready').textContent=ready;
+
+  // Mastery bars
+  const mb=document.getElementById('mastery-bars');
+  const keys=Object.keys(CU.mastery);
+  if(!keys.length){mb.innerHTML='<p style="font-size:13px;color:var(--muted)">Attempt quizzes to see mastery levels.</p>';return;}
+  mb.innerHTML=keys.map(k=>{
+    const s=SUBJECTS.find(x=>x.id===k); const pct=CU.mastery[k];
+    return `<div class="skill-bar-wrap">
+      <div class="skill-name"><span>${s?s.name:k}</span><span>${pct}%</span></div>
+      <div class="skill-bar"><div class="skill-fill" style="width:${pct}%;background:${pct>=70?'var(--green)':pct>=50?'var(--acc)':'var(--red)'}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Recent
+  const ra=document.getElementById('recent-act');
+  if(!atts.length){ra.innerHTML='<p style="font-size:13px;color:var(--muted)">No activity yet.</p>';return;}
+  ra.innerHTML=atts.slice(-4).reverse().map(a=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="font-size:13px;font-weight:500">${a.subject}</div>
+      <div style="font-size:13px;font-weight:700;color:${a.pct>=70?'var(--green)':a.pct>=50?'var(--acc)':'var(--red)'}">${a.pct}%</div>
+    </div>`).join('');
+
+  // Role subjects
+  const roleMap={
+    'Web Developer':['webdev','javascript','python'],'Data Analyst':['python','dbms','quant'],
+    'Software Engineer':['java','os','networks'],'DevOps Engineer':['os','networks','python'],
+    'Database Administrator':['dbms','quant','os']
+  };
+  const rSubs=roleMap[CU.role]||[];
+  document.getElementById('role-subjects').innerHTML=rSubs.map(rs=>{
+    const s=SUBJECTS.find(x=>x.id===rs);
+    return s?`<span style="background:#ede9fe;color:var(--pri);padding:5px 12px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer" onclick="startQuiz('${s.id}')">${s.icon} ${s.name}</span>`:'';
+  }).filter(Boolean).join('');
+}
+
+// ══ ANALYTICS ══════════════════════════════════════════════════════════
+function updateAnalytics(){
+  const atts=CU.attempts;
+
+  // History table
+  const hw=document.getElementById('hist-wrap');
+  if(!atts.length){hw.innerHTML='<p style="font-size:13px;color:var(--muted)">No attempts yet.</p>';return;}
+  hw.innerHTML=`<table class="hist-table">
+    <thead><tr><th>Subject</th><th>Score</th><th>Correct</th><th>Time</th><th>Date</th><th>Status</th></tr></thead>
+    <tbody>${atts.slice().reverse().map(a=>`<tr>
+      <td style="font-weight:500">${a.subject}</td>
+      <td style="font-weight:700;color:${a.pct>=70?'var(--green)':a.pct>=50?'var(--acc)':'var(--red)'}">${a.pct}%</td>
+      <td>${a.correct}/${a.total}</td>
+      <td>${fmtTime(a.taken)}</td>
+      <td>${a.date}</td>
+      <td><span class="badge ${a.pct>=70?'b-pass':a.pct>=50?'b-avg':'b-fail'}">${a.pct>=70?'Pass':a.pct>=50?'Average':'Fail'}</span></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+
+  // Weak/Strong
+  const subScores={};
+  atts.forEach(a=>{subScores[a.subId]=(subScores[a.subId]||[]).concat(a.pct);});
+  const avgScores=Object.entries(subScores).map(([id,ps])=>({id,avg:Math.round(ps.reduce((s,p)=>s+p,0)/ps.length)}));
+  const weak=avgScores.filter(x=>x.avg<60), strong=avgScores.filter(x=>x.avg>=70);
+
+  document.getElementById('weak-list').innerHTML=weak.length
+    ?weak.map(x=>{const s=SUBJECTS.find(sub=>sub.id===x.id);return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:14px">${s?s.icon+' '+s.name:x.id}</span><span style="color:var(--red);font-weight:700">${x.avg}%</span></div>`;}).join('')
+    :'<p style="font-size:13px;color:var(--muted)">No weak areas detected yet!</p>';
+
+  document.getElementById('strong-list').innerHTML=strong.length
+    ?strong.map(x=>{const s=SUBJECTS.find(sub=>sub.id===x.id);return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:14px">${s?s.icon+' '+s.name:x.id}</span><span style="color:var(--green);font-weight:700">${x.avg}%</span></div>`;}).join('')
+    :'<p style="font-size:13px;color:var(--muted)">Keep practicing to discover your strengths!</p>';
+}
+
+// ══ LEADERBOARD ════════════════════════════════════════════════════════
+const LB_SEED=[
+  {name:'Anjali Sharma',role:'Software Engineer',score:94,tests:12},
+  {name:'Rahul Gupta',role:'Data Analyst',score:88,tests:9},
+  {name:'Sneha Patel',role:'Web Developer',score:84,tests:10},
+  {name:'Arjun Kumar',role:'Software Engineer',score:79,tests:8},
+  {name:'Priya Nair',role:'DevOps Engineer',score:73,tests:7},
+];
+
+function renderLB(){
+  const userAvg=CU.attempts.length?Math.round(CU.attempts.reduce((s,a)=>s+a.pct,0)/CU.attempts.length):0;
+  const all=[...LB_SEED,{name:CU.name+' (You)',role:CU.role,score:userAvg,tests:CU.attempts.length}].sort((a,b)=>b.score-a.score);
+  const rankMedal=['🥇','🥈','🥉'];
+  const rankCls=['g','s','b'];
+  document.getElementById('lb-list').innerHTML=all.map((u,i)=>`
+    <div class="lb-row">
+      <div class="lb-rank ${rankCls[i]||''}">${rankMedal[i]||(i+1)}</div>
+      <div class="ava" style="background:${u.name.includes('You')?'var(--acc)':'var(--pri)'};font-size:13px">${u.name[0]}</div>
+      <div style="flex:1">
+        <div class="lb-name">${u.name}</div>
+        <div class="lb-det">${u.role} · ${u.tests} tests</div>
+      </div>
+      <div class="lb-sc">${u.score}%</div>
+    </div>`).join('');
+}
+
+// ══ UTILS ══════════════════════════════════════════════════════════════
+function fmtTime(s){return s>=60?Math.floor(s/60)+'m '+s%60+'s':s+'s';}
+function saveUser(){const i=users.findIndex(u=>u.email===CU.email);if(i>-1)users[i]=CU;localStorage.setItem('ees_users',JSON.stringify(users));localStorage.setItem('ees_cur',JSON.stringify(CU));}
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2800);}
+</script>
+</body>
+</html>
